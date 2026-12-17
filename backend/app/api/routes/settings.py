@@ -13,6 +13,7 @@ from app.checkmarx import iam
 from app.checkmarx import usage as usage_api
 from app.models.enums import Severity
 from app.schemas.dashboard import (
+    AiRoleGroupResponse,
     ClientRoleResponse,
     ClientRolesResponse,
     SettingsResponse,
@@ -157,6 +158,10 @@ def _read(db) -> SettingsResponse:  # type: ignore[no-untyped-def]
         fusion_lock_override=settings_store.fusion_lock_enabled(db),
         ai_roles=list(settings_store.ai_role_names(db)),
         default_ai_roles=list(iam.DEFAULT_AI_ROLE_NAMES),
+        ai_role_groups=[
+            AiRoleGroupResponse(key=key, label=label, description=about, roles=list(names))
+            for key, label, about, names in iam.AI_ROLE_GROUPS
+        ],
         charge_auto_triage_to_scan_initiator=bool(
             values.get(settings_store.KEY_AUTO_TRIAGE_TO_INITIATOR) is True
         ),
@@ -471,7 +476,14 @@ def _validated_ai_roles(  # type: ignore[no-untyped-def]
         )
     listing = role_sources.tenant_client_roles(db, fresh=True)
     if listing.available:
-        unknown = [name for name in names if name not in listing.names()]
+        # The default roles are always accepted: a tenant gets some of them only
+        # with a Checkmarx One release (the AI Triage & Remediation roles with
+        # 3.73), and removing a role nobody holds does nothing.
+        unknown = [
+            name
+            for name in names
+            if name not in listing.names() and name not in iam.DEFAULT_AI_ROLE_NAMES
+        ]
         if unknown:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,

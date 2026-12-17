@@ -17,7 +17,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.checkmarx.iam import DEFAULT_AI_ROLE_NAMES, never_removed
+from app.checkmarx.iam import BROAD_AI_COMPOSITES, DEFAULT_AI_ROLE_NAMES, never_removed
 from app.checkmarx.usage import DEFAULT_PERIOD
 from app.core.crypto import (
     PURPOSE_CX_WEBHOOK_SECRET,
@@ -484,13 +484,17 @@ ADMIN_ROLE_PATTERNS: tuple[str, ...] = ("*admin*", "manage-*", "realm-*", "iam-*
 def admin_like_role(name: str) -> bool:
     """Whether a role name matches one of ADMIN_ROLE_PATTERNS (case ignored).
 
-    The default AI roles never do: ``manage-fusion`` and
-    ``manage-llm-configuration`` match ``manage-*`` but are known to govern
-    only Fusion and LLM settings.
+    The default AI roles never do: ``manage-fusion``,
+    ``manage-llm-configuration`` and ``manage-ai-triage-and-remediation`` match
+    ``manage-*`` but are known to govern only AI settings. The composites that
+    carry AI permissions with tenant settings (``fusion-manager``,
+    ``ai-triage-and-remediation-manager``) always do.
     """
     lowered = name.strip().lower()
     if lowered in DEFAULT_AI_ROLE_NAMES:
         return False
+    if lowered in BROAD_AI_COMPOSITES:
+        return True
     return any(fnmatch.fnmatchcase(lowered, pattern) for pattern in ADMIN_ROLE_PATTERNS)
 
 

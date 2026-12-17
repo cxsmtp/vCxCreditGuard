@@ -751,6 +751,8 @@ export interface AppSettings {
   /** The client roles a user restriction removes (from now on), and the built-in default. */
   ai_roles: string[];
   default_ai_roles: string[];
+  /** The default roles grouped by the AI capability each controls. */
+  ai_role_groups?: AiRoleGroup[];
   current_schedule_description: string;
   /** Pacing for large tenants, per cycle (0 = no budget). */
   verify_interval_minutes: number;
@@ -1293,4 +1295,12 @@ export interface FastPathStatus {
     last_delivery: FastPathEntry | null;
     last_rejected: FastPathEntry | null;
   };
+}
+
+/** An AI capability and the client roles that control it (Settings → Enforcement). */
+export interface AiRoleGroup {
+  key: string;
+  label: string;
+  description: string;
+  roles: string[];
 }
