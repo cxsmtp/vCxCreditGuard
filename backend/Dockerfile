@@ -8,7 +8,7 @@
 # moved tag cannot change what is built; bump both together (the tag says which
 # release the digest is). Keep them in step with deploy/podman/Dockerfile.
 # The Node stage only builds the SPA: none of its files reach the runtime image.
-FROM node:22.24.0-alpine3.25@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS frontend
+FROM node:26.14.0-alpine3.25@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS frontend
 
 WORKDIR /build
 COPY frontend/package.json frontend/package-lock.json* ./
