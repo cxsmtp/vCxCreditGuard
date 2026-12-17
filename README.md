@@ -291,10 +291,10 @@ total from **416 to 237**:
   coreutils, tar) was the source of ~175 OS-package CVEs; Alpine carries a small
   fraction. psycopg runs in its pure-Python mode against the system `libpq`, since
   `psycopg[binary]` ships glibc-only wheels.
-  Since then the runtime base is `python:3.13-alpine3.24` (the 3.11 images still
+  Since then the runtime base is `python:3.13-alpine3.25` (the 3.11 images still
   carry pip 24.0, setuptools and wheel with known CVEs), the build runs
   `apk upgrade` so the base's OS packages take Alpine's later fixes, and every
-  base image (Python, Node, `postgres:16.16-alpine3.24`, the proxy's
+  base image (Python, Node, `postgres:16.16-alpine3.25`, the proxy's
   `nginx:1.30.8-alpine3.24-slim`) is pinned by tag and digest.
 - **IaC (KICS).** `HEALTHCHECK` on both images; the unpinned `apt-get install curl`
   layer removed (the health check uses the bundled interpreter); `cap_drop: ALL`
@@ -2541,7 +2541,7 @@ failed to start (`failed.json`).
 
 **When the image itself must be replaced.** Each image carries a *dependency
 hash* (`io.cxcreditguard.deps`, also inside the signed file list): the base
-image **by digest** (`python:3.13-alpine3.24@sha256:…`), the OS packages installed on
+image **by digest** (`python:3.13-alpine3.25@sha256:…`), the OS packages installed on
 it (`apk info -v`), the pinned Python packages, the launcher and the entrypoint.
 A release with a different signed hash cannot run as a layer on this image; the
 page says *needs a new image*, notifies admins once and shows the command. So

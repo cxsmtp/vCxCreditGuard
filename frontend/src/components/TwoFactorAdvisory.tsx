@@ -2,7 +2,8 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { InfoNote } from "./ui";
 
-const DISMISSED_KEY = "cxcg-2fa-advisory-dismissed";
+/** localStorage entry that remembers a dismissed advisory (a UI flag, not a secret). */
+const DISMISSED_STORAGE_NAME = "cxcg-2fa-advisory-dismissed";
 
 function wasDismissed(key: string): boolean {
   try {
@@ -34,7 +35,7 @@ export function TwoFactorAdvisory({
   children?: ReactNode;
   scope?: "self" | "accounts";
 }) {
-  const key = `${DISMISSED_KEY}-${scope}`;
+  const key = `${DISMISSED_STORAGE_NAME}-${scope}`;
   const [dismissed, setDismissed] = useState(() => wasDismissed(key));
   if (dismissed) return null;
   return (

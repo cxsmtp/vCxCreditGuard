@@ -43,7 +43,7 @@ env:
   # The base image's tag; its digest is resolved below and is what the image is
   # built FROM and what the dependency hash names. Keep in step with the default
   # in deploy/podman/Dockerfile.
-  PYTHON_TAG: python:3.13-alpine3.24
+  PYTHON_TAG: python:3.13-alpine3.25
 
 jobs:
   publish:
