@@ -172,7 +172,7 @@ services:
     # plain reverse-proxy config never uses.
     # 1.30 is the current stable branch (1.27 is end of life and its Alpine
     # 3.21 base carries an old OpenSSL); pinned by tag and digest.
-    image: nginx:1.30.8-alpine3.24-slim@sha256:e9eaa7298465eab06d618c51556fdcf3fb5061f9ff40bd28ee898fbd7ee7f900
+    image: nginx:1.31-alpine3.24-slim@sha256:16e1ee2677b0d3bd86f318c5d92e53e77fd84ee60a51313f712b805367059865
     restart: unless-stopped
     logging: *default-logging
     mem_limit: 256m
