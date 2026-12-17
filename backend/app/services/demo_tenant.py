@@ -21,6 +21,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 import httpx
 
+from app.checkmarx import iam
 from app.checkmarx.client import CheckmarxClient
 from app.checkmarx.token import TokenManager
 from app.services import demo_service
@@ -40,10 +41,15 @@ _ROLES = (
     "manage-fusion",
     "update-llm-scan-mode",
     "manage-llm-configuration",
+    "create-ai-triage",
+    "triage-with-ai",
+    "create-ai-remediation",
+    "remediate-with-ai",
+    "manage-ai-triage-and-remediation",
 )
 # A composite role that contains a Fusion role, as ``scan-fusion`` does on a tenant.
 _COMPOSITES = {"scan-fusion": ["create-fusion-scan", "view-scans"]}
-_AI = ["create-fusion-scan", "manage-fusion", "update-llm-scan-mode", "manage-llm-configuration"]
+_AI = list(iam.DEFAULT_AI_ROLE_NAMES)
 
 
 def _initial_state() -> dict[str, Any]:

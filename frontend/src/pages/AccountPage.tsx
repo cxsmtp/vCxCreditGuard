@@ -18,6 +18,13 @@ import { BrandMark } from "../components/Icon";
 import { downloadText } from "../lib/export";
 import { useToast } from "../lib/ui-context";
 
+/** The enrolment link opens an authenticator app. Only an otpauth:// URI is ever
+ * rendered as a link, so a tampered response cannot turn it into a javascript:
+ * or web redirect. */
+function isOtpauthUri(value: string): boolean {
+  return /^otpauth:\/\/totp\//i.test(value);
+}
+
 function describe(caught: unknown, fallback: string): string {
   if (caught instanceof ApiError) {
     return caught.problems.length > 0
@@ -342,13 +349,15 @@ function TwoFactorCard({ me, onChanged }: { me: Me; onChanged: () => Promise<unk
                 {step.enrollment.secret.replace(/(.{4})/g, "$1 ").trim()}
               </code>
             </Field>
-            <a
-              className="text-xs underline"
-              style={{ color: "var(--text-secondary)" }}
-              href={step.enrollment.otpauth_uri}
-            >
-              Open in an authenticator app on this device
-            </a>
+            {isOtpauthUri(step.enrollment.otpauth_uri) && (
+              <a
+                className="text-xs underline"
+                style={{ color: "var(--text-secondary)" }}
+                href={step.enrollment.otpauth_uri}
+              >
+                Open in an authenticator app on this device
+              </a>
+            )}
             <Field label="Code from the app" required>
               <Input
                 value={code}

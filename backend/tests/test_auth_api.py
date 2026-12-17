@@ -343,7 +343,8 @@ class TestTotp:
         enroll = admin_client.post("/api/auth/totp/enroll", json=REAUTH)
         assert enroll.status_code == httpx.codes.OK
         secret = enroll.json()["secret"]
-        assert "otpauth://" in enroll.json()["otpauth_uri"]
+        # The SPA renders the link only for this exact scheme and type (AccountPage).
+        assert enroll.json()["otpauth_uri"].startswith("otpauth://totp/")
 
         confirm = admin_client.post(
             "/api/auth/totp/confirm", json={"code": pyotp.TOTP(secret).now()}

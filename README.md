@@ -174,11 +174,11 @@ telemetry, no analytics, and nothing else is contacted.
 | **It acts once Checkmarx bills the credits**, not the moment they are spent. | Credits appear in Checkmarx One only once it bills the action, usually when a scan finishes, so **the scan that crosses a budget usually completes**. The fast check restricts within seconds of the credits appearing (every 15 seconds by default); set a budget's **headroom** to stop the scan that would overrun it, by restricting while a few credits are still left. Without the fast check, or while the activity log is unavailable, budgets are judged once a cycle (every 15 minutes by default). A large group or application is restricted over several cycles (at most 1,000 changes a cycle by default; [Sizing and scale](#sizing-and-scale), [Faster enforcement](#faster-enforcement-the-fast-check-headroom-and-the-webhook)). |
 | **It restricts access, it does not meter credits.** | It removes roles and turns settings off; it cannot stop an action already running or cap a budget to the exact credit. |
 | **Only roles held directly are removed.** | An AI role a person holds through a group or a composite role stays in effect. CreditGuard says so once and never changes the group or role, because that would affect everyone in it. Remove it there in Checkmarx One, or exempt the person ([Restricting a user, in detail](#what-the-enforcement-actions-actually-are)). |
-| **User budgets may not bite at all.** | A user budget cannot stop someone who gets Fusion through a composite role: `ast-admin` (held by 274 of 296 users on a live tenant) and `scan-fusion` both contain `create-fusion-scan`, so removing the direct mapping takes nothing away. Such a person is still restricted, and CreditGuard warns once per period that the restriction cannot fully bite and what to remove. The fix is on the tenant: give people `ast-scanner` or `ast-risk-manager` (which contain no AI role) plus `create-fusion-scan` directly where they should run Fusion. Check *Enforcement coverage* (Simulation or Settings → Enforcement) before relying on user budgets. Project, group and application budgets do not depend on roles: they turn AI features off on the projects. |
+| **User budgets may not bite at all.** | A user budget cannot stop someone who gets Fusion through a composite role: `ast-admin` (held by 274 of 296 users on a live tenant) and `scan-fusion` both contain `create-fusion-scan`, so removing the direct mapping takes nothing away. Such a person is still restricted, and CreditGuard warns once per period that the restriction cannot fully bite and what to remove. The fix is on the tenant: give people `ast-scanner` or `ast-risk-manager` (which carry no role that spends AI credits) plus `create-fusion-scan`, `triage-with-ai` or `remediate-with-ai` directly where they should use them. From Checkmarx One 3.73 those roles and `ast-admin` carry `manage-ai-triage-and-remediation`, so a user budget cannot take AI Triage & Remediation settings from their holders. Check *Enforcement coverage* (Simulation or Settings → Enforcement) before relying on user budgets. Project, group and application budgets do not depend on roles: they turn AI features off on the projects. |
 | **A project budget does not stop people's own AI Triage and AI Remediation.** | Turning project features off leaves what people start themselves working; only a user budget stops that ([What the breach and restriction messages say](#what-the-breach-and-restriction-messages-say)). |
 | **Account-wide Auto Triage may override a project.** | If Auto Triage is switched on for the whole account and projects cannot override it, turning it off on one project does not hold. CreditGuard notices on the second read-back and says so once: turn it off in the account's Auto Triage settings, or exempt the project. |
 | **Turning Fusion off is not airtight.** | A scan started with its own settings may still run Fusion; the lock against that is not verified. The AI engine can still run without Fusion, and whether that costs credits is not known. Such scans are recorded as [policy violations](#policy-violations). |
-| **A user restriction removes the Fusion and LLM roles.** | By default `create-fusion-scan` (the role that spends credits), `manage-fusion`, `update-llm-scan-mode` and `manage-llm-configuration`. The composites `scan-fusion` and `fusion-manager` are left alone, because removing them would also take ordinary scanning or tenant-settings rights, and `ai-triage-assist` can never be chosen: removing it breaks Auto Triage. An install that had chosen other roles keeps them (Settings → Enforcement, *Roles a user restriction removes*). |
+| **A user restriction removes the Fusion, LLM and AI Triage & Remediation roles.** | By default `create-fusion-scan` (the role that spends credits), `manage-fusion`, `update-llm-scan-mode` and `manage-llm-configuration`, plus `create-ai-triage` and `triage-with-ai` (trigger AI Triage on demand), `create-ai-remediation` and `remediate-with-ai` (trigger AI Remediation on demand) and `manage-ai-triage-and-remediation` (turn AI Triage & Remediation on, configure it, and enable Auto Triage / Auto Remediation), which arrive with Checkmarx One 3.73 (CX-3066); until a tenant has them there is nothing to remove. Settings → Enforcement picks them by capability (Fusion, LLM scan settings, AI Triage, AI Remediation, AI T&R settings) or one by one. The composites `scan-fusion`, `fusion-manager` and `ai-triage-and-remediation-manager` are left alone, because removing them would also take ordinary scanning or tenant-settings rights, and `ai-triage-assist` can never be chosen: removing it breaks Auto Triage. An install that had chosen other roles keeps them (Settings → Enforcement, *Roles a user restriction removes*). |
 | **Monthly and quarterly budgets restrict only on usage the activity log counted.** | Usage the consumption summary counts (after a fallback to it, from a group's own summary row, or with *Usage source: Summary only*), and auto-triage charged to the person who started a scan, still count, warn and show everywhere, but never start a new restriction of a monthly or quarterly budget: from running totals the summary cannot always tell a glitch from a real fall. Such a budget over its limit gets a warning (*over budget on summary totals; not restricted*), and the Overview and Budgets pages show *Restrictions paused for period budgets* while the log is unavailable; so does Diagnose. On a tenant without the activity log no monthly or quarterly budget restricts unless you choose *Summary only* and turn on *Allow restrictions from summary totals (less accurate)* (an install that had chosen *Summary only* before this keeps restricting: the upgrade turns it on). Restrictions already in force stay; lifting works as before; lifetime, custom and count-existing budgets restrict on summary totals as before ([Restrictions from summary totals](#restrictions-from-summary-totals)). |
 | **A new period-budget restriction needs the activity log to agree.** | Before a new restriction of a monthly or quarterly budget, its period is recounted from the Checkmarx activity log, read afresh (the last 30 days, or the last 90 for a quarter or a month that began more than 30 days ago), within the activity page cap and the cycle's time budget. If the log cannot be read, the read is cut short, or the recount is under the limit, nothing new is restricted and a warning says why; this holds with *Summary only* too. The last day or two of a 92-day quarter fall outside the 90-day window, so late in such a quarter the recount can fall short and hold a restriction back (never the other way). The Simulation does not run the recount: it marks such rows *would restrict if the recount agrees*. Restrictions in force, lifts, and lifetime, custom and count-existing budgets are unaffected ([Recount before restricting](#recount-before-restricting)). |
 | **A new install watches only until it is ready.** | A new install starts with enforcement paused (watch-only): it warns but restricts nobody until the readiness checklist is green, or an admin overrides it by typing ENFORCE (audited, with the items that were not green). An existing install keeps its setting and sees the checklist for information. Once enforcement is on the checklist never turns it off; an item that turns red raises a warning ([Readiness checklist](#readiness-checklist)). |
@@ -291,10 +291,10 @@ total from **416 to 237**:
   coreutils, tar) was the source of ~175 OS-package CVEs; Alpine carries a small
   fraction. psycopg runs in its pure-Python mode against the system `libpq`, since
   `psycopg[binary]` ships glibc-only wheels.
-  Since then the runtime base is `python:3.13-alpine3.24` (the 3.11 images still
+  Since then the runtime base is `python:3.13-alpine3.25` (the 3.11 images still
   carry pip 24.0, setuptools and wheel with known CVEs), the build runs
   `apk upgrade` so the base's OS packages take Alpine's later fixes, and every
-  base image (Python, Node, `postgres:16.16-alpine3.24`, the proxy's
+  base image (Python, Node, `postgres:16.16-alpine3.25`, the proxy's
   `nginx:1.30.8-alpine3.24-slim`) is pinned by tag and digest.
 - **IaC (KICS).** `HEALTHCHECK` on both images; the unpinned `apt-get install curl`
   layer removed (the health check uses the bundled interpreter); `cap_drop: ALL`
@@ -1190,7 +1190,7 @@ still finds the same credits within its interval.
 
 | Level breached | What changes |
 | -------------- | ------------ |
-| User | The AI roles are unmapped from the user on the `ast-app` client: the list under Settings → Enforcement (*Roles a user restriction removes*, API field `ai_roles`), by default `create-fusion-scan`, `manage-fusion`, `update-llm-scan-mode`, `manage-llm-configuration`. Only roles mapped to the user **directly** can be removed; one held through a group or a composite role is reported, not taken (see below). Nothing else is touched: whether the user can view scans (`view-scans`) stays whatever their Checkmarx permission says |
+| User | The AI roles are unmapped from the user on the `ast-app` client: the list under Settings → Enforcement (*Roles a user restriction removes*, API field `ai_roles`), by default `create-fusion-scan`, `manage-fusion`, `update-llm-scan-mode`, `manage-llm-configuration`, `create-ai-triage`, `triage-with-ai`, `create-ai-remediation`, `remediate-with-ai`, `manage-ai-triage-and-remediation`. Only roles mapped to the user **directly** can be removed; one held through a group or a composite role is reported, not taken (see below). Nothing else is touched: whether the user can view scans (`view-scans`) stays whatever their Checkmarx permission says |
 | Project | What the limit's **What to turn off for projects** choice selects (`project_actions`): **Auto Triage** is disabled via `PUT /api/ai-agents-coordinator/projects/{id}/configuration`; **PR triage and remediation** is disabled by clearing `remediationSeverities` via `PATCH /api/repos-manager/repo/{repo_id}?projectId={id}`; **Fusion** is turned off by writing `scan.config.ai.fusionEnabled` = `"false"` via `PATCH /api/configuration/project?project-id={id}` and, for a project with a repository, `fusionScanConfig.enabled` = `false` via the same repos-manager `PATCH` |
 | Group | The chosen project actions, on every project in the group |
 | Application | The chosen project actions, on every project in the application |
@@ -1217,15 +1217,19 @@ restore never resets branches, severity levels or the Fusion model.
 
 **Restricting a user, in detail.**
 
-* **Which roles.** The default is the four plain (non-composite) `ast-app`
-  roles that gate spending AI credits: `create-fusion-scan` (*trigger a Fusion
+* **Which roles.** The default is the `ast-app` roles that gate spending AI
+  credits, grouped by capability: `create-fusion-scan` (*trigger a Fusion
   scan*: the one that spends credits), `manage-fusion` (Fusion in the account
-  and project settings), `update-llm-scan-mode` (Fast/Targeted/Full) and
-  `manage-llm-configuration` (LLM opt-in / opt-out). The composites that
-  contain them are not on the list: `scan-fusion` also carries the ordinary
-  scanning roles (`create-scan`, `create-project`, `view-results`, …) and
-  `fusion-manager` also carries `update-tenant-params`, so removing either
-  would over-restrict. `ai-triage-assist`, the built-in role of the AI Triage
+  and project settings), `update-llm-scan-mode` (Fast/Targeted/Full),
+  `manage-llm-configuration` (LLM opt-in / opt-out), and `create-ai-triage` and `triage-with-ai` (trigger AI Triage on demand), `create-ai-remediation` and `remediate-with-ai` (trigger AI Remediation on demand) and `manage-ai-triage-and-remediation` (turn AI Triage & Remediation on, configure it, and enable Auto Triage / Auto Remediation), which arrive with Checkmarx One 3.73 (CX-3066); until a tenant has them there is nothing to remove.
+  `triage-with-ai` and `remediate-with-ai` are composites, but each holds one
+  AI permission and nothing else. The composites that hold more are not on
+  the list: `scan-fusion` also carries the ordinary scanning roles
+  (`create-scan`, `create-project`, `view-results`, …), and `fusion-manager`
+  and `ai-triage-and-remediation-manager` also carry tenant parameters, so
+  removing them would over-restrict (they are marked as administration roles
+  in the picker). Viewing AI Triage / Remediation results needs only
+  `view-results` and is never touched. `ai-triage-assist`, the built-in role of the AI Triage
   system user, is refused on save (`forbidden_ai_roles`) and never removed by
   any restriction, whatever is stored: removing it breaks Auto Triage. Settings →
   Enforcement, *Roles a user restriction removes* (setting
@@ -2537,7 +2541,7 @@ failed to start (`failed.json`).
 
 **When the image itself must be replaced.** Each image carries a *dependency
 hash* (`io.cxcreditguard.deps`, also inside the signed file list): the base
-image **by digest** (`python:3.13-alpine3.24@sha256:…`), the OS packages installed on
+image **by digest** (`python:3.13-alpine3.25@sha256:…`), the OS packages installed on
 it (`apk info -v`), the pinned Python packages, the launcher and the entrypoint.
 A release with a different signed hash cannot run as a layer on this image; the
 page says *needs a new image*, notifies admins once and shows the command. So
@@ -2670,9 +2674,9 @@ failure of this tool is restricting many people at once for a wrong reason.
   story. Limits keep being judged on the last believed reading meanwhile, and
   each cycle that holds one reports it as a warning in its result.
 - **Roles a user restriction removes.** The client roles a user restriction
-  takes (API field `ai_roles`; default `create-fusion-scan`, `manage-fusion`,
-  `update-llm-scan-mode`, `manage-llm-configuration`), picked from the
-  tenant's own roles; `ai-triage-assist` is refused. Applies to restrictions made from then on. See
+  takes (API field `ai_roles`; default the Fusion, LLM and AI Triage &
+  Remediation roles, served grouped by capability as `ai_role_groups`), picked
+  by capability or from the tenant's own roles; `ai-triage-assist` is refused. Applies to restrictions made from then on. See
   [Restricting a user, in detail](#what-the-enforcement-actions-actually-are).
 - **Fusion lock.** *Lock Fusion against per-scan override* (on by default, API
   field `fusion_lock_override`): when a limit turns Fusion off, also set

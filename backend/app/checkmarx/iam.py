@@ -38,29 +38,89 @@ PLATFORM_CLIENT_ID = "ast-app"
 
 # The roles a user restriction removes unless an admin chose others (Settings →
 # Enforcement, ``enforcement.ai_roles``): the ast-app client roles that gate
-# spending AI credits on Fusion and choosing how the LLM scans run. Each is a
-# plain (non-composite) role, so removing it takes nothing else.
+# spending AI credits, grouped by the AI capability each controls, so an admin
+# can choose by capability as the strategy changes.
+#
+# Fusion and the LLM settings:
 #
 # * ``create-fusion-scan`` - trigger a Fusion scan: the role that spends credits.
 # * ``manage-fusion`` - configure Fusion in the account and project settings.
 # * ``update-llm-scan-mode`` - choose the LLM scan mode (Fast/Targeted/Full).
 # * ``manage-llm-configuration`` - LLM opt-in / opt-out.
 #
-# The composites that contain them are deliberately not here: ``scan-fusion``
-# also carries the ordinary scanning roles (create-scan, create-project,
-# view-results...) and ``fusion-manager`` tenant parameters, so removing either
-# would take far more than AI. Someone who gets a Fusion role through a
-# composite (``ast-admin``, ``scan-fusion``) keeps it whatever is removed
+# AI Triage and AI Remediation (Checkmarx One CX-3066, "AI T&R access control",
+# planned for 3.73; a tenant without them yet simply has nothing to remove):
+#
+# * ``create-ai-triage`` - trigger AI Triage on demand (Risk Orchestration or the
+#   API); ``triage-with-ai`` is the role that carries only that permission.
+# * ``create-ai-remediation`` - trigger AI Remediation on demand;
+#   ``remediate-with-ai`` is the role that carries only that permission.
+# * ``manage-ai-triage-and-remediation`` - turn AI T&R on, configure it, and
+#   enable Auto Triage / Auto Remediation, in Account and Project Settings.
+#
+# ``triage-with-ai`` and ``remediate-with-ai`` are composite roles, but each
+# holds one AI permission and nothing else, so removing them takes nothing
+# besides AI. The composites that hold more are deliberately not here:
+# ``scan-fusion`` also carries the ordinary scanning roles (create-scan,
+# create-project, view-results...), ``fusion-manager`` and
+# ``ai-triage-and-remediation-manager`` carry tenant parameters, and
+# ``ast-admin``, ``ast-risk-manager``, ``ast-scanner`` and ``manage-project``
+# carry far more (each holds manage-ai-triage-and-remediation from 3.73).
+# Someone who gets an AI role through one of them keeps it whatever is removed
 # directly; the coverage report counts them.
 #
-# The scan-viewing role ("view-scans") is not here either. A credit budget
-# governs AI features; whether someone may look at scans is decided by the
-# permission they hold in Checkmarx One, and a restriction leaves it alone.
-DEFAULT_AI_ROLE_NAMES: tuple[str, ...] = (
+# Viewing results is not here either: AI Triage / Remediation results are gated
+# by ``view-results`` like any scan result. A credit budget governs spending AI
+# credits; whether someone may look at results is decided in Checkmarx One.
+AI_ROLE_GROUPS: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
+    (
+        "fusion",
+        "Fusion",
+        "Run Fusion scans and configure Fusion.",
+        ("create-fusion-scan", "manage-fusion"),
+    ),
+    (
+        "llm",
+        "LLM scan settings",
+        "Choose the LLM scan mode and the LLM opt-in.",
+        ("update-llm-scan-mode", "manage-llm-configuration"),
+    ),
+    (
+        "ai_triage",
+        "AI Triage on demand",
+        "Trigger AI Triage from Risk Orchestration or the API.",
+        ("create-ai-triage", "triage-with-ai"),
+    ),
+    (
+        "ai_remediation",
+        "AI Remediation on demand",
+        "Trigger AI Remediation from Risk Orchestration or the API.",
+        ("create-ai-remediation", "remediate-with-ai"),
+    ),
+    (
+        "ai_tr_settings",
+        "AI Triage & Remediation settings",
+        "Turn AI Triage & Remediation on, configure it, and enable Auto Triage and Auto "
+        "Remediation.",
+        ("manage-ai-triage-and-remediation",),
+    ),
+)
+DEFAULT_AI_ROLE_NAMES: tuple[str, ...] = tuple(
+    name for _key, _label, _about, names in AI_ROLE_GROUPS for name in names
+)
+# The default from 2026-11 until AI Triage & Remediation got its own roles. An
+# install that had exactly this list stored is moved to the new default by
+# migration f4b8c2e6a1d9; any other stored list is kept as it is.
+FUSION_LLM_AI_ROLE_NAMES: tuple[str, ...] = (
     "create-fusion-scan",
     "manage-fusion",
     "update-llm-scan-mode",
     "manage-llm-configuration",
+)
+# Composite roles that carry AI permissions together with tenant settings: an
+# administration role in all but name, so choosing one needs a confirmation.
+BROAD_AI_COMPOSITES: frozenset[str] = frozenset(
+    {"ai-triage-and-remediation-manager", "fusion-manager"}
 )
 # The default before 2026-11: the general Risk Management roles, which do not
 # gate spending AI credits. A restriction recorded without its own list was
@@ -94,6 +154,13 @@ ROLE_DESCRIPTIONS: dict[str, str] = {
     "manage-fusion": "Configure Fusion in the account and project settings",
     "update-llm-scan-mode": "Change the LLM scan mode (Fast, Targeted or Full)",
     "manage-llm-configuration": "Turn the LLM opt-in / opt-out settings on or off",
+    "create-ai-triage": "Trigger AI Triage on demand: spends AI credits",
+    "triage-with-ai": "The role holding only create-ai-triage (trigger AI Triage)",
+    "create-ai-remediation": "Trigger AI Remediation on demand: spends AI credits",
+    "remediate-with-ai": "The role holding only create-ai-remediation (trigger AI Remediation)",
+    "manage-ai-triage-and-remediation": (
+        "Turn AI Triage & Remediation on, configure it, and enable Auto Triage and Auto Remediation"
+    ),
     **dict.fromkeys(
         LEGACY_AI_ROLE_NAMES,
         "Risk Management pages and dashboard (the default AI roles before 2026-11)",

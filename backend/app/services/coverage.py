@@ -13,8 +13,11 @@ role. On a live tenant (2026-11) that left almost nobody restrictable:
 * ``ast-admin`` was a protected role by default (it no longer is), which left 93%
   of users never restricted;
 * ``ast-scanner``, ``ast-risk-manager`` and ``manage-project`` contain none of
-  the default AI roles, so people who have those plus ``create-fusion-scan``
-  directly are the ones a user budget can stop.
+  the roles that spend AI credits, so people who have those plus
+  ``create-fusion-scan`` (or, from Checkmarx One 3.73, ``triage-with-ai`` /
+  ``remediate-with-ai``) directly are the ones a user budget can stop. From 3.73
+  all three, and ``ast-admin``, carry ``manage-ai-triage-and-remediation``, so a
+  user budget cannot take AI Triage & Remediation settings from their holders.
 
 This module measures that, so an admin sees it before relying on a user budget.
 It works from what the organisation sync already stored (each user's roles and
@@ -179,8 +182,10 @@ class Coverage:
         if self.via_composite_or_group:
             text += (
                 " The fix is on the tenant: give people ast-scanner or ast-risk-manager (which "
-                "contain no AI role), plus create-fusion-scan directly where they should run "
-                "Fusion, rather than ast-admin or scan-fusion."
+                "carry no role that spends AI credits; from Checkmarx One 3.73 they do carry "
+                "manage-ai-triage-and-remediation), plus create-fusion-scan, triage-with-ai or "
+                "remediate-with-ai directly where they should use them, rather than ast-admin or "
+                "scan-fusion."
             )
         if self.dedicated_roles:
             text += (

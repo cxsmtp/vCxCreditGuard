@@ -40,6 +40,12 @@ ALL_ROLES: dict[str, str] = {
     "manage-fusion": "c2660f23-52cb-4361-9d49-7abae5e520fe",
     "update-llm-scan-mode": "d2660f23-52cb-4361-9d49-7abae5e520ff",
     "manage-llm-configuration": "e2660f23-52cb-4361-9d49-7abae5e52100",
+    # AI Triage & Remediation (CX-3066), as on a tenant from Checkmarx One 3.73.
+    "create-ai-triage": "f2660f23-52cb-4361-9d49-7abae5e52101",
+    "triage-with-ai": "f2660f23-52cb-4361-9d49-7abae5e52102",
+    "create-ai-remediation": "f2660f23-52cb-4361-9d49-7abae5e52103",
+    "remediate-with-ai": "f2660f23-52cb-4361-9d49-7abae5e52104",
+    "manage-ai-triage-and-remediation": "f2660f23-52cb-4361-9d49-7abae5e52105",
 }
 
 

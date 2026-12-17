@@ -18,7 +18,7 @@
 # which uses backend/Dockerfile instead.
 
 # The base image is part of the dependency hash (see below), named by its
-# DIGEST: a rebuilt python:3.13-alpine3.24 (OS, Python, OpenSSL fixes) is another
+# DIGEST: a rebuilt python:3.13-alpine3.25 (OS, Python, OpenSSL fixes) is another
 # base, so its fixes arrive by replacing the image, never as an app layer. The
 # release workflow passes the latest release's base (so app-only releases stay
 # installable as a layer), or the tag's current digest when the release tag's
@@ -26,12 +26,12 @@
 # hand (keep the tag in step with backend/Dockerfile and with PYTHON_TAG in
 # .github/workflows/release.yml). Python 3.13: the 3.11 images still ship pip
 # 24.0, setuptools and wheel with known CVEs; 3.13 ships none of those.
-ARG PYTHON_IMAGE=python:3.13-alpine3.24@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
+ARG PYTHON_IMAGE=python:3.13-alpine3.25@sha256:8451adc2cf05f2fb0c76ef80e3a9f9b6866b1d20137f6d39e9dc955c41cb7f56
 
 # --- Stage 1: build the SPA ------------------------------------------------
 # Pinned by tag and digest like the base (keep in step with backend/Dockerfile).
 # This stage only builds the SPA: none of its files reach the runtime image.
-FROM node:22.23.5-alpine3.24@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS frontend
+FROM node:22.24.0-alpine3.25@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS frontend
 
 WORKDIR /build
 COPY frontend/package.json frontend/package-lock.json* ./

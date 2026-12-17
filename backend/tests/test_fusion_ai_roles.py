@@ -1,8 +1,9 @@
 """The Fusion and LLM roles as the default AI roles, and roles back on more credits.
 
-* The default list is create-fusion-scan, manage-fusion, update-llm-scan-mode
-  and manage-llm-configuration; a list an admin chose is kept, and a stored
-  copy of the old (Risk Management) default moves to the new one.
+* The default list starts with create-fusion-scan, manage-fusion,
+  update-llm-scan-mode and manage-llm-configuration (the AI Triage &
+  Remediation roles follow, see test_ai_tr_roles.py); a list an admin chose is
+  kept, and a stored copy of the old (Risk Management) default moves on.
 * ``ai-triage-assist`` is refused on save and never removed by any path.
 * A restricted user given more credits - a raised budget, or an approved credit
   request - gets back exactly the roles the restriction removed, under the
@@ -125,24 +126,24 @@ def raise_budget(db: Session, client, limit: CreditLimit, credits: int = 50) -> 
 # ------------------------------------------------------------- the default
 
 
-def test_the_default_is_the_fusion_and_llm_roles(db: Session) -> None:
-    assert DEFAULT_AI_ROLE_NAMES == FUSION_ROLES
-    assert settings_store.ai_role_names(db) == FUSION_ROLES
+def test_the_default_starts_with_the_fusion_and_llm_roles(db: Session) -> None:
+    assert DEFAULT_AI_ROLE_NAMES[: len(FUSION_ROLES)] == FUSION_ROLES
+    assert settings_store.ai_role_names(db) == DEFAULT_AI_ROLE_NAMES
     # Composites that would over-restrict are not on it, nor the AI Triage system role.
-    assert not {"scan-fusion", "fusion-manager", "ai-triage-assist"} & set(FUSION_ROLES)
+    assert not {"scan-fusion", "fusion-manager", "ai-triage-assist"} & set(DEFAULT_AI_ROLE_NAMES)
     # manage-fusion and manage-llm-configuration match manage-* but are not admin roles.
-    assert not any(settings_store.admin_like_role(name) for name in FUSION_ROLES)
+    assert not any(settings_store.admin_like_role(name) for name in DEFAULT_AI_ROLE_NAMES)
     assert settings_store.admin_like_role("manage-users")
-    assert all(iam.ROLE_DESCRIPTIONS.get(name) for name in FUSION_ROLES)
+    assert all(iam.ROLE_DESCRIPTIONS.get(name) for name in DEFAULT_AI_ROLE_NAMES)
 
 
-def test_a_restriction_removes_the_fusion_roles_only(db: Session) -> None:
+def test_a_restriction_removes_the_ai_roles_only(db: Session) -> None:
     tenant, _client, _limit, before = restricted_alice(db)
     action = alice_action(db)
-    assert action.undo_snapshot["ai_roles"] == list(FUSION_ROLES)
-    assert {r["name"] for r in action.undo_snapshot["removed_roles"]} == set(FUSION_ROLES)
+    assert action.undo_snapshot["ai_roles"] == list(DEFAULT_AI_ROLE_NAMES)
+    assert {r["name"] for r in action.undo_snapshot["removed_roles"]} == set(DEFAULT_AI_ROLE_NAMES)
     left = set(tenant.role_mappings["user-alice"])
-    assert left == set(before) - set(FUSION_ROLES)
+    assert left == set(before) - set(DEFAULT_AI_ROLE_NAMES)
     assert set(LEGACY_AI_ROLE_NAMES) <= left  # the Risk Management pages stay
 
 
@@ -164,7 +165,7 @@ def test_ai_triage_assist_is_refused_on_save(admin_client: TestClient) -> None:
     assert detail["code"] == "forbidden_ai_roles"
     assert "breaks Auto Triage" in detail["message"]
     assert detail["roles"] == ["ai-triage-assist"]
-    assert admin_client.get("/api/settings").json()["ai_roles"] == list(FUSION_ROLES)
+    assert admin_client.get("/api/settings").json()["ai_roles"] == list(DEFAULT_AI_ROLE_NAMES)
 
 
 def test_ai_triage_assist_is_never_removed_whatever_is_stored(db: Session) -> None:
@@ -176,7 +177,7 @@ def test_ai_triage_assist_is_never_removed_whatever_is_stored(db: Session) -> No
     assert settings_store.ai_role_names(db) == ("create-fusion-scan",)
     settings_store.set_value(db, settings_store.KEY_AI_ROLES, ["AI-Triage-Assist"])
     db.commit()
-    assert settings_store.ai_role_names(db) == FUSION_ROLES
+    assert settings_store.ai_role_names(db) == DEFAULT_AI_ROLE_NAMES
     # ...out of a recorded restriction...
     assert enforcement.snapshot_ai_roles({"ai_roles": ["ai-triage-assist", "x"]}) == {"x"}
     # ...and never sent to the tenant, whoever asks.
@@ -380,5 +381,9 @@ def test_the_migration_moves_only_the_old_default(
     command.downgrade(config, "b3e8d1f6a9c4")
     assert _read(engine) == stored
     command.upgrade(config, "head")
-    assert _read(engine) == (after if after is not None else stored)
+    # The Fusion and LLM default moves on again with f4b8c2e6a1d9 (AI T&R roles).
+    at_head = after if after is not None else stored
+    if at_head == list(FUSION_ROLES):
+        at_head = list(DEFAULT_AI_ROLE_NAMES)
+    assert _read(engine) == at_head
     engine.dispose()

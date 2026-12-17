@@ -260,6 +260,15 @@ class MapEntityRequest(StrictModel):
     entity_id: str | None = Field(default=None, max_length=64)
 
 
+class AiRoleGroupResponse(BaseModel):
+    """An AI capability and the client roles that control it."""
+
+    key: str
+    label: str
+    description: str
+    roles: list[str]
+
+
 class SettingsResponse(BaseModel):
     scheduler_enabled: bool
     schedule_mode: str
@@ -315,6 +324,8 @@ class SettingsResponse(BaseModel):
     # The client roles a user restriction removes (and the built-in default).
     ai_roles: list[str] = Field(default_factory=list)
     default_ai_roles: list[str] = Field(default_factory=list)
+    # The default roles grouped by the AI capability each controls.
+    ai_role_groups: list[AiRoleGroupResponse] = Field(default_factory=list)
     # Charge each project's auto-triage credits also to the person whose scan
     # triggered it. Off by default.
     charge_auto_triage_to_scan_initiator: bool = False

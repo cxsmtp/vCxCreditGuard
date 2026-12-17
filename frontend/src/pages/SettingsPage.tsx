@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ApiError, api } from "../api/client";
 import type {
+  AiRoleGroup,
   AdminResetResult,
   AppSettings,
   Attestation,
@@ -911,6 +912,7 @@ export function SettingsPage({
                   isAdmin={isAdmin}
                   value={value("ai_roles") ?? current.ai_roles ?? []}
                   defaults={current.default_ai_roles ?? []}
+                  groups={current.ai_role_groups ?? []}
                   protectedRoles={(value("protected_roles") ?? "")
                     .split(/[,;]/)
                     .map((name) => name.trim().toLowerCase())
@@ -2447,6 +2449,7 @@ function AiRolesPicker({
   isAdmin,
   value,
   defaults,
+  groups,
   protectedRoles,
   onChange,
   onConfirmAdmin,
@@ -2454,6 +2457,8 @@ function AiRolesPicker({
   isAdmin: boolean;
   value: string[];
   defaults: string[];
+  /** The default roles by AI capability: a whole capability is picked at once. */
+  groups: AiRoleGroup[];
   /** Protected role names, lowercase: they cannot be AI roles. */
   protectedRoles: string[];
   onChange: (next: string[]) => void;
@@ -2491,16 +2496,40 @@ function AiRolesPicker({
     if (next.length > 0) onChange(next);
   }
 
+  /** Every role of the capability on the list (all), some of them, or none. */
+  function groupState(group: AiRoleGroup): "all" | "some" | "none" {
+    const held = group.roles.filter((name) => value.includes(name)).length;
+    return held === 0 ? "none" : held === group.roles.length ? "all" : "some";
+  }
+
+  function toggleGroup(group: AiRoleGroup, on: boolean) {
+    if (on) {
+      const adding = group.roles.filter(
+        (name) => !value.includes(name) && !isProtected(name) && !isNever(name),
+      );
+      onChange([...value, ...adding]);
+      return;
+    }
+    const next = value.filter((name) => !group.roles.includes(name));
+    // The list may never be empty: a restriction would remove nothing.
+    if (next.length > 0) onChange(next);
+  }
+
   return (
     <div>
       <p className="text-sm font-medium">Roles a user restriction removes</p>
       <p className="mt-1 text-xs" style={{ color: "var(--text-secondary)" }}>
         The client roles (on <code>ast-app</code>) taken from a person who goes over a user
-        budget. The default is the Fusion and LLM roles: <code>create-fusion-scan</code> (the role
-        that spends credits), <code>manage-fusion</code>, <code>update-llm-scan-mode</code> and{" "}
-        <code>manage-llm-configuration</code>. Composites such as <code>scan-fusion</code> or{" "}
-        <code>fusion-manager</code> also carry ordinary scanning or tenant-settings rights, so
-        removing them over-restricts; <code>ai-triage-assist</code> is refused, because removing it
+        budget, chosen by AI capability below or one by one. The default is every capability:
+        Fusion and the LLM settings, and AI Triage and AI Remediation on demand with their
+        settings (<code>create-ai-triage</code>, <code>create-ai-remediation</code>,{" "}
+        <code>manage-ai-triage-and-remediation</code> and the roles that carry only them,{" "}
+        <code>triage-with-ai</code> and <code>remediate-with-ai</code>). The AI Triage &amp;
+        Remediation roles arrive with Checkmarx One 3.73; until a tenant has them there is nothing
+        to remove. Viewing AI results needs only <code>view-results</code> and is never touched.
+        Composites such as <code>scan-fusion</code>, <code>fusion-manager</code> or{" "}
+        <code>ai-triage-and-remediation-manager</code> also carry ordinary scanning or
+        tenant-settings rights, so removing them over-restricts; <code>ai-triage-assist</code> is refused, because removing it
         breaks Auto Triage. A change applies only to restrictions made from then on: a restriction
         in force keeps, and gives back, exactly the roles it recorded. A role a person holds
         through a group or a composite role is not taken away by removing their direct mapping:
@@ -2509,6 +2538,40 @@ function AiRolesPicker({
         <code>ast-risk-manager</code> plus <code>create-fusion-scan</code> directly where wanted.
         Project budgets do not depend on roles.
       </p>
+      {groups.length > 0 && (
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          {groups.map((group) => {
+            const state = groupState(group);
+            return (
+              <label
+                key={group.key}
+                className="flex items-start gap-2 rounded border border-hairline px-2.5 py-2 text-xs"
+              >
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={state === "all"}
+                  ref={(element) => {
+                    if (element) element.indeterminate = state === "some";
+                  }}
+                  disabled={!isAdmin}
+                  onChange={(event) => toggleGroup(group, event.target.checked)}
+                  aria-label={`Restrict ${group.label}`}
+                />
+                <span>
+                  <span className="font-medium">{group.label}</span>
+                  <span className="block" style={{ color: "var(--text-secondary)" }}>
+                    {group.description}
+                  </span>
+                  <span className="block" style={{ color: "var(--text-muted)" }}>
+                    {group.roles.join(", ")}
+                  </span>
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      )}
       <div className="mt-2 flex flex-wrap gap-1.5">
         {value.map((name) => {
           const role = byName.get(name);

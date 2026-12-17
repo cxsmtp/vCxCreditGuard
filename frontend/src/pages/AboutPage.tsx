@@ -139,8 +139,12 @@ const LIMITATIONS: Limitation[] = [
         scan-fusion both contain create-fusion-scan, so removing the direct
         mapping takes nothing away. Such a person is still restricted, and
         CreditGuard warns that it cannot fully bite and what to remove. The fix is on the
-        tenant: give people ast-scanner or ast-risk-manager, which contain no
-        AI role, plus create-fusion-scan directly where they should run Fusion.
+        tenant: give people ast-scanner or ast-risk-manager, which carry no role
+        that spends AI credits, plus create-fusion-scan, triage-with-ai or
+        remediate-with-ai directly where they should use them. From Checkmarx
+        One 3.73 those roles and ast-admin carry
+        manage-ai-triage-and-remediation, so a user budget cannot take AI
+        Triage & Remediation settings from their holders.
         Check Enforcement coverage (Simulation or Settings → Enforcement)
         before relying on user budgets. Project, group and application budgets
         do not depend on roles: they turn AI features off on the projects.
@@ -183,17 +187,25 @@ const LIMITATIONS: Limitation[] = [
     ),
   },
   {
-    title: "A user restriction removes the Fusion and LLM roles.",
+    title: "A user restriction removes the Fusion, LLM and AI Triage & Remediation roles.",
     group: "enforcement",
     meaning: (
       <>
-        By default create-fusion-scan (the role that spends credits),
-        manage-fusion, update-llm-scan-mode and manage-llm-configuration. The
-        composites scan-fusion and fusion-manager are left alone, because
-        removing them would also take ordinary scanning or tenant settings
-        rights, and ai-triage-assist can never be chosen: removing it breaks
-        Auto Triage. An install that had chosen other roles keeps them
-        (Settings → Enforcement, <i>Roles a user restriction removes</i>).
+        By default, grouped by capability: Fusion (create-fusion-scan, the role
+        that spends credits, and manage-fusion), LLM scan settings
+        (update-llm-scan-mode, manage-llm-configuration), AI Triage on demand
+        (create-ai-triage, triage-with-ai), AI Remediation on demand
+        (create-ai-remediation, remediate-with-ai) and AI Triage & Remediation
+        settings (manage-ai-triage-and-remediation, which also turns on Auto
+        Triage and Auto Remediation). The AI Triage & Remediation roles arrive
+        with Checkmarx One 3.73; until a tenant has them there is nothing to
+        remove. The composites scan-fusion, fusion-manager and
+        ai-triage-and-remediation-manager are left alone, because removing them
+        would also take ordinary scanning or tenant settings rights, and
+        ai-triage-assist can never be chosen: removing it breaks Auto Triage.
+        Settings → Enforcement, <i>Roles a user restriction removes</i>, picks
+        whole capabilities or single roles; an install that had chosen other
+        roles keeps them.
       </>
     ),
   },
