@@ -8,7 +8,7 @@
 # moved tag cannot change what is built; bump both together (the tag says which
 # release the digest is). Keep them in step with deploy/podman/Dockerfile.
 # The Node stage only builds the SPA: none of its files reach the runtime image.
-FROM node:22.24.0-alpine3.25@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS frontend
+FROM node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS frontend
 
 WORKDIR /build
 COPY frontend/package.json frontend/package-lock.json* ./
@@ -25,7 +25,7 @@ RUN npx vite build --outDir dist --emptyOutDir
 # ships a large userland - apt, perl, coreutils, tar - each with its own CVEs).
 # Python 3.13: the 3.11 images still ship pip 24.0, setuptools and wheel with
 # known CVEs; 3.13 ships a current pip and no setuptools/wheel at all.
-FROM python:3.13-alpine3.25@sha256:8451adc2cf05f2fb0c76ef80e3a9f9b6866b1d20137f6d39e9dc955c41cb7f56 AS runtime
+FROM python:3.15-alpine3.25@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

@@ -31,7 +31,7 @@ ARG PYTHON_IMAGE=python:3.13-alpine3.25@sha256:8451adc2cf05f2fb0c76ef80e3a9f9b68
 # --- Stage 1: build the SPA ------------------------------------------------
 # Pinned by tag and digest like the base (keep in step with backend/Dockerfile).
 # This stage only builds the SPA: none of its files reach the runtime image.
-FROM node:22.24.0-alpine3.25@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS frontend
+FROM node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS frontend
 
 WORKDIR /build
 COPY frontend/package.json frontend/package-lock.json* ./
